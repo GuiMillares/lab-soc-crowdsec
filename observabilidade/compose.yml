@@ -1,0 +1,86 @@
+# Observabilidade da VPS (24/11/2026): o Alloy coleta os logs, o Loki guarda os
+# logs, o Prometheus guarda as métricas do CrowdSec e o Grafana mostra os painéis.
+#
+# Tudo roda em network_mode host e escuta só em 127.0.0.1: nada fica exposto na
+# internet e nada passa pelo Docker publicando porta (que pularia o ufw).
+# Acesso pelo túnel SSH, do seu PC:
+#   ssh -i ~/.ssh/chave_vps -N -L 3000:127.0.0.1:3000 usuario@<IP da VPS>
+# e depois abra http://localhost:3000
+#
+# Subir ou atualizar: sudo docker compose -f /opt/lab/observabilidade/compose.yml up -d
+services:
+  loki:
+    image: grafana/loki:3.7.10
+    restart: unless-stopped
+    network_mode: host
+    command: -config.file=/etc/loki/loki.yaml
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki:/loki
+    mem_limit: 512m
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy:/var/lib/alloy/data
+      # só leitura: os logs do sistema e a API do Docker (para ler a saída do Caddy)
+      - /var/log:/var/log:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    mem_limit: 256m
+    depends_on: [loki]
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.listen-address=127.0.0.1:9090
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    mem_limit: 384m
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_PORT: "3000"
+      # Quem chega pelo túnel SSH (só quem tem a chave da VPS) vê os painéis sem senha.
+      # Para editar, entre como admin: a senha é definida por você no primeiro login.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_USERS_DEFAULT_LANGUAGE: pt-BR
+      GF_DATE_FORMATS_DEFAULT_TIMEZONE: America/Sao_Paulo
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/soc/soc-vps.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    mem_limit: 384m
+    depends_on: [loki, prometheus]
+
+volumes:
+  loki:
+  alloy:
+  prometheus:
+  grafana:

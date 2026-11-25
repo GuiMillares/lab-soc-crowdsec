@@ -1,0 +1,13 @@
+apiVersion: 1
+
+# Os painéis vêm dos arquivos em /var/lib/grafana/dashboards, e cada subpasta
+# vira uma pasta no Grafana: soc (o painel da VPS) e crowdsec (os oficiais).
+providers:
+  - name: paineis
+    type: file
+    disableDeletion: true
+    allowUiUpdates: true
+    updateIntervalSeconds: 60
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: true

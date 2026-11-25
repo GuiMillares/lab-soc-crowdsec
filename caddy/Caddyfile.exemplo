@@ -1,0 +1,17 @@
+# Trecho do Caddyfile: registro de acessos em JSON na saída do contêiner.
+# O CrowdSec (fonte docker) e o Alloy leem por aí. Escrever na saída, e não
+# num arquivo, evita recriar o contêiner do Caddy para montar uma pasta de log.
+#
+# Depois de mudar, confira e recarregue sem derrubar conexões:
+#   sudo docker compose -f /opt/lab/caddy/compose.yml exec caddy caddy validate --config /etc/caddy/Caddyfile
+#   sudo docker compose -f /opt/lab/caddy/compose.yml exec caddy caddy reload --config /etc/caddy/Caddyfile
+
+radio.exemplo.com.br {
+	log {
+		output stdout
+		format json
+	}
+	reverse_proxy azuracast:8080 {
+		flush_interval -1
+	}
+}

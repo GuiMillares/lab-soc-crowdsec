@@ -1,0 +1,51 @@
+# Loki em modo de um processo só, guardando em disco local. Retenção de 30 dias.
+auth_enabled: false
+
+server:
+  http_listen_address: 127.0.0.1
+  http_listen_port: 3100
+  grpc_listen_address: 127.0.0.1
+  grpc_listen_port: 9096
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2026-10-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  retention_period: 720h
+  # aceita linhas antigas: o histórico de 19/11 em diante entra de uma vez
+  reject_old_samples: false
+  allow_structured_metadata: true
+  volume_enabled: true
+
+# Consulta também o que ainda está na memória do ingester, qualquer que seja a data.
+# Sem isso, dados antigos recém-carregados só aparecem depois de gravados em disco.
+querier:
+  query_ingesters_within: 0
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false

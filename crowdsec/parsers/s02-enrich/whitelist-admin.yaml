@@ -1,0 +1,15 @@
+# /etc/crowdsec/parsers/s02-enrich/whitelist-admin.yaml
+# Descarta os eventos da faixa de IP da administração antes dos cenários.
+# 203.0.113.0/24 é a faixa reservada para documentação: troque pela sua.
+# Depois de mudar: sudo systemctl reload crowdsec
+#
+# Atenção: esta exceção não vale para a lista da comunidade (CAPI), que não
+# passa pelos parsers. Para ela, use também a exceção central:
+#   sudo cscli allowlists create admin -d "Administração: nunca bloquear"
+#   sudo cscli allowlists add admin 203.0.113.0/24
+name: lab/whitelist-admin
+description: "Faixa de IP da administração"
+whitelist:
+  reason: "IP da administração"
+  cidr:
+    - "203.0.113.0/24"

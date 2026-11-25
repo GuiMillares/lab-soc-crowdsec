@@ -1,0 +1,9 @@
+# /etc/crowdsec/acquis.d/caddy.yaml
+# Acessos dos sites: o Caddy (contêiner caddy-caddy-1) escreve um JSON por acesso
+# na saída do contêiner, e o CrowdSec lê pela API do Docker.
+# Precisa da coleção: sudo cscli collections install crowdsecurity/caddy
+source: docker
+container_name:
+  - caddy-caddy-1
+labels:
+  type: caddy

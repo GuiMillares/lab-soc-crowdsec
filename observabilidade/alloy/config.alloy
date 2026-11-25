@@ -1,0 +1,89 @@
+// Alloy: lê os logs e manda para o Loki com o rótulo "job" de cada fonte.
+// Rótulos ficam poucos de propósito (job e host). IP, usuário e página são
+// extraídos na hora da consulta, no Grafana, com "| regexp" e "| json".
+
+logging {
+  level = "warn"
+}
+
+// ---------- Logs do sistema: SSH (auth.log), fail2ban e CrowdSec ----------
+// Só os arquivos atuais. O histórico (auth.log.1 e fail2ban.log.1) entrou uma
+// vez pelo script backfill.py, para não ler duas vezes quando o log gira.
+local.file_match "sistema" {
+  path_targets = [
+    {"__path__" = "/var/log/auth.log", "job" = "auth"},
+    {"__path__" = "/var/log/fail2ban.log", "job" = "fail2ban"},
+    {"__path__" = "/var/log/crowdsec.log", "job" = "crowdsec"},
+  ]
+}
+
+loki.source.file "sistema" {
+  targets    = local.file_match.sistema.targets
+  forward_to = [loki.process.sistema.receiver]
+}
+
+// Usa a hora escrita na própria linha, e não a hora em que o Alloy leu.
+loki.process "sistema" {
+  stage.static_labels {
+    values = { host = "vps" }
+  }
+
+  stage.match {
+    selector = "{job=\"auth\"}"
+    stage.regex {
+      expression = "^(?P<ts>\\S+) "
+    }
+    stage.timestamp {
+      source = "ts"
+      format = "RFC3339Nano"
+    }
+  }
+
+  stage.match {
+    selector = "{job=\"fail2ban\"}"
+    stage.regex {
+      expression = "^(?P<ts>\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2},\\d{3})"
+    }
+    stage.timestamp {
+      source   = "ts"
+      format   = "2006-01-02 15:04:05,000"
+      location = "America/Sao_Paulo"
+    }
+  }
+
+  stage.match {
+    selector = "{job=\"crowdsec\"}"
+    stage.regex {
+      expression = "time=\"(?P<ts>[^\"]+)\""
+    }
+    stage.timestamp {
+      source = "ts"
+      format = "RFC3339"
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// ---------- Acessos aos sites: saída do contêiner do Caddy ----------
+discovery.docker "caddy" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "name"
+    values = ["caddy-caddy-1"]
+  }
+}
+
+loki.source.docker "caddy" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.docker.caddy.targets
+  labels     = {"job" = "caddy", "host" = "vps"}
+  forward_to = [loki.write.local.receiver]
+}
+
+// ---------- Destino ----------
+loki.write "local" {
+  endpoint {
+    url = "http://127.0.0.1:3100/loki/api/v1/push"
+  }
+}
