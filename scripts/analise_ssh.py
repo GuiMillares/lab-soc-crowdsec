@@ -41,6 +41,7 @@ def linhas(caminhos):
 por_dia = defaultdict(lambda: Counter())
 ips = Counter()
 usuarios = Counter()
+usuarios_por_ip = defaultdict(Counter)
 usuarios_existentes = Counter()
 varredura_ips = Counter()
 aceitos = Counter()
@@ -66,6 +67,7 @@ for l in linhas(arquivos):
             por_dia[dia]["tentativas"] += 1
             ips[ip] += 1
             usuarios[usuario or "(vazio)"] += 1
+            usuarios_por_ip[ip][usuario or "(vazio)"] += 1
             if chave == "usuario_existente":
                 usuarios_existentes[usuario] += 1
             horas[hora] += 1
@@ -107,6 +109,7 @@ def proprio(ip):
 atac_login = sorted(ip for ip in ips if not proprio(ip))
 atac_scan = sorted(ip for ip in varredura_ips if not proprio(ip))
 todos_atac = sorted(set(atac_login) | set(atac_scan))
+usuarios_atac = sum((usuarios_por_ip[ip] for ip in atac_login), Counter())
 
 saida = {
     "lista_comunidade_total": len(bloqueados),
@@ -124,6 +127,10 @@ saida = {
     "top_ips": ips.most_common(15),
     "ips_varios_dias": sum(1 for s in eventos_ip.values() if len(s) > 1),
     "top_usuarios": usuarios.most_common(20),
+    # Só os atacantes, sem a faixa da administração: é o que vai para o relatório.
+    "total_tentativas_atacantes": sum(ips[ip] for ip in atac_login),
+    "total_varreduras_atacantes": sum(varredura_ips[ip] for ip in atac_scan),
+    "top_usuarios_atacantes": usuarios_atac.most_common(20),
     "usuarios_existentes_tentados": usuarios_existentes.most_common(10),
     "por_hora": dict(sorted(horas.items())),
     "logins_aceitos": [{"usuario": u, "ip": ip, "metodo": m, "vezes": n} for (u, ip, m), n in aceitos.items()],
