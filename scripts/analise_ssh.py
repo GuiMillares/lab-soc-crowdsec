@@ -3,12 +3,21 @@
 # Uso: sudo python3 /opt/lab/seguranca/analise_ssh.py 2026-11-24 > resultado.json
 # Sem data, começa em 19/11/2026. A faixa da administração vem de ADMIN_CIDR
 # (padrão: 203.0.113.0/24, faixa reservada para documentação).
-import gzip, json, re, sys
+import glob, gzip, json, re, sys
 from collections import Counter, defaultdict
 
 INICIO = sys.argv[1] if len(sys.argv) > 1 else "2026-11-19"
-arquivos = ["/var/log/auth.log.1", "/var/log/auth.log"]
-F2B = ["/var/log/fail2ban.log.1", "/var/log/fail2ban.log"]
+
+def rodados(base):
+    """Todos os arquivos do log, do mais antigo ao mais novo: base.N.gz ... base.1, base.
+    O logrotate gira toda semana, então uma contagem de mais de 7 dias precisa dos .gz."""
+    def ordem(c):
+        m = re.search(r"\.(\d+)(?:\.gz)?$", c)
+        return -int(m.group(1)) if m else 0
+    return sorted(glob.glob(base) + glob.glob(base + ".*"), key=ordem)
+
+arquivos = rodados("/var/log/auth.log")
+F2B = rodados("/var/log/fail2ban.log")
 
 ts_re = re.compile(r"^(\d{4}-\d{2}-\d{2})T(\d{2}):")
 pad = {

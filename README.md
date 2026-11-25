@@ -4,6 +4,8 @@ Um servidor de verdade, exposto na internet, como laboratório de SOC. A VPS tra
 
 **Na primeira semana (19 a 24/11/2026):** 80 IPs de 35 países, 135 varreduras na porta do SSH e 17 tentativas de login. Nenhuma entrou. [Relatório completo](relatorios/semana-01-2026-11-19-a-24.md).
 
+![Painel "SOC da VPS" no Grafana, com o último número dos IPs escondido](docs/painel.png)
+
 ## Arquitetura
 
 ```mermaid
@@ -37,7 +39,7 @@ flowchart LR
 - **Detecção e bloqueio:** CrowdSec 1.8.2 lendo o SSH, o sistema e os acessos do Caddy em Docker, com o bouncer de firewall em nftables nas entradas `input` e `forward`. O forward é o que protege os contêineres, porque o Docker publica as portas por fora do ufw.
 - **Ajuste de falso positivo:** os cenários de muitas páginas em sequência e de muitos erros 404 ficaram em simulação. O player de um dos sites pedia um arquivo inexistente várias vezes, e esses cenários baniriam ouvintes de verdade.
 - **Exceções:** a faixa da administração fica fora em duas camadas: no parser e na allowlist central, que vale também contra a lista da comunidade.
-- **Painel no estilo SIEM:** Grafana com Loki (logs) e Prometheus (métricas do CrowdSec), acessível só por túnel SSH. O painel "SOC da VPS" mostra tentativas de login, varreduras, IPs e usuários mais testados, 404 mais procurados, bans, alertas, logins aceitos e uma busca livre nos logs.
+- **Painel no estilo SIEM:** Grafana com Loki (logs) e Prometheus (métricas do CrowdSec), acessível só por túnel SSH. O painel "SOC da VPS" mostra tentativas de login, varreduras, IPs e usuários mais testados, 404 mais procurados, bans, alertas, logins aceitos e uma busca livre nos logs. Uma segunda versão, sem os quadros de log e com o último número dos IPs escondido, serve para prints públicos.
 - **Relatório semanal:** script em Python que conta os ataques no `auth.log`, enriquecido com país e rede de cada IP, e mapeado no MITRE ATT&CK.
 - **Validação:** os totais do painel batem com a contagem direta nos logs (17 tentativas e 135 varreduras na semana 1).
 
@@ -66,6 +68,7 @@ O passo a passo está em [docs/instalacao.md](docs/instalacao.md). A estrutura:
 | `caddy/` | O trecho do Caddyfile que registra os acessos em JSON |
 | `observabilidade/` | Docker Compose com Loki, Alloy, Prometheus e Grafana, as configurações, o gerador do painel e o script de histórico |
 | `scripts/analise_ssh.py` | A contagem semanal de varreduras e tentativas de login |
+| `scripts/capturar_painel.sh` | O print da versão pública do painel, por um túnel SSH temporário |
 | `relatorios/` | Os relatórios semanais |
 
 Os dados publicados estão anonimizados: sem o IP nem o domínio da VPS, com a faixa da administração trocada pela faixa de documentação (203.0.113.0/24) e com o último número dos IPs atacantes escondido.

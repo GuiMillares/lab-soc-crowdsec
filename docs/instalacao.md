@@ -126,6 +126,8 @@ ssh -i ~/.ssh/chave_vps -N -L 3000:127.0.0.1:3000 usuario@<IP da VPS>
 
 E abra http://localhost:3000. Quem chega pelo túnel vê os painéis sem senha. Para editar, entre como `admin`; o Grafana pede para trocar a senha no primeiro login.
 
+Para um print público, use a versão sem quadros de log e com os IPs mascarados (`/d/soc-vps-publico`). O `scripts/capturar_painel.sh` abre o túnel, tira o print com o Chrome sem janela e fecha o túnel.
+
 ### 6. Validar os números
 
 Compare um total do painel com a contagem direta nos logs. Exemplo de consulta LogQL, no Explore do Grafana:

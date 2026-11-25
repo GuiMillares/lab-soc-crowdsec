@@ -32,7 +32,7 @@ const barras = (titulo, desc, ds, expr, rotulo, x, y, w, h) => ({
   gridPos: { h, w, x, y },
   targets: [alvo(ds, expr, { campos: ds === L ? { queryType: "instant", legendFormat: `{{${rotulo}}}` } : { instant: true, range: false, legendFormat: `{{${rotulo}}}` } })],
   options: { orientation: "horizontal", displayMode: "basic", valueMode: "color", showUnfilled: true, namePlacement: "left", sizing: "auto", reduceOptions: { calcs: ["lastNotNull"], fields: "", values: false } },
-  fieldConfig: { defaults: { unit: "short", decimals: 0, displayName: `\${__field.labels.${rotulo}}`, color: { mode: "fixed", fixedColor: "#8AB8FF" }, thresholds: { mode: "absolute", steps: [{ color: "#8AB8FF", value: null }] } }, overrides: [] },
+  fieldConfig: { defaults: { unit: "none", decimals: 0, displayName: `\${__field.labels.${rotulo}}`, color: { mode: "fixed", fixedColor: "#8AB8FF" }, thresholds: { mode: "absolute", steps: [{ color: "#8AB8FF", value: null }] } }, overrides: [] },
 });
 
 // Lista "top 10" do Loki como tabela: cada série (um IP, um usuário, uma página)
@@ -141,6 +141,31 @@ const painel = {
 
 fs.writeFileSync(path.join(base, "soc", "soc-vps.json"), JSON.stringify(painel, null, 2));
 
+// Versão para print (post, README): os mesmos quadros de cima, sem os de log e
+// sem a lista de páginas 404 (que mostra endereços dos sites), com o último
+// número dos IPs trocado por "x". Abra com &kiosk para sair sem os menus.
+const MASCARA = [{ type: "regex", options: { pattern: String.raw`^(\d+\.\d+\.\d+)\.\d+$`, result: { text: "$1.x", index: 0 } } }];
+const publicos = JSON.parse(JSON.stringify(paineis))
+  .filter((p) => p.gridPos.y < 30 && p.type !== "logs" && !p.title.includes("(404)"))
+  .concat(JSON.parse(JSON.stringify(paineis.filter((p) => p.title === "Decisões ativas por motivo"))));
+for (const p of publicos) {
+  if (p.title === "Decisões ativas por motivo") p.gridPos = { h: 9, w: 12, x: 12, y: 21 };
+  if (p.type === "table" && p.title.startsWith("IPs ")) {
+    p.fieldConfig.overrides.push({ matcher: { id: "byName", options: "IP" }, properties: [{ id: "mappings", value: MASCARA }] });
+  }
+}
+const publico = {
+  ...painel,
+  uid: "soc-vps-publico",
+  title: "SOC da VPS: versão para print",
+  description: "Os quadros principais do SOC da VPS, com os IPs mascarados, para capturas de tela públicas. Gerado por scripts/gerar_paineis.cjs.",
+  tags: [...painel.tags, "publico"],
+  refresh: "",
+  templating: { list: painel.templating.list.filter((v) => v.name === "admin") },
+  panels: publicos,
+};
+fs.writeFileSync(path.join(base, "soc", "soc-vps-publico.json"), JSON.stringify(publico, null, 2));
+
 // Painéis oficiais do CrowdSec (dashboards_v5 do GitHub): troca a fonte de dados
 // do modelo de importação (${DS_PROMETHEUS}) pela deste Grafana.
 const origem = process.argv[2];
@@ -157,4 +182,4 @@ if (origem) {
     fs.writeFileSync(path.join(base, "crowdsec", nome), JSON.stringify(j, null, 2));
   }
 }
-console.log(`painel soc-vps com ${paineis.length} quadros`);
+console.log(`painel soc-vps com ${paineis.length} quadros e versão para print com ${publicos.length}`);
