@@ -1,0 +1,12 @@
+# Site de teste do alvo. A pasta precisa se chamar "caddy" (em /opt/lab/caddy)
+# para o contêiner sair como caddy-caddy-1, o nome que o CrowdSec e o Alloy procuram.
+#   sudo docker compose -f /opt/lab/caddy/compose.yml up -d
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro

@@ -1,0 +1,10 @@
+# Um site estático só em HTTP, registrando cada acesso em JSON na saída do
+# contêiner, como na VPS.
+:80 {
+	log {
+		output stdout
+		format json
+	}
+	root * /srv
+	file_server
+}

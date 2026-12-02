@@ -70,6 +70,7 @@ O passo a passo está em [docs/instalacao.md](docs/instalacao.md). A estrutura:
 | `scripts/analise_ssh.py` | A contagem semanal de varreduras e tentativas de login |
 | `scripts/capturar_painel.sh` | O print da versão pública do painel, por um túnel SSH temporário |
 | `relatorios/` | Os relatórios semanais |
+| `ataques-simulados/` | Lab local no Hyper-V: cada ataque provocado de propósito, com o CrowdSec e o fail2ban comparados lado a lado |
 
 Os dados publicados estão anonimizados: sem o IP nem o domínio da VPS, com a faixa da administração trocada pela faixa de documentação (203.0.113.0/24) e com o último número dos IPs atacantes escondido.
 

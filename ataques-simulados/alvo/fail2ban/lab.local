@@ -1,0 +1,15 @@
+# /etc/fail2ban/jail.d/lab.local
+# A mesma regra da VPS (5 falhas em 10 minutos), mas em modo só detecção:
+# a ação "dummy" escreve o Ban no fail2ban.log e não bloqueia nada. Assim o
+# CrowdSec e o fail2ban veem o ataque inteiro e dá para comparar os dois.
+# Troque PC pelo IP do Windows no Default Switch.
+
+[DEFAULT]
+ignoreip = 127.0.0.1/8 ::1 PC
+
+[sshd]
+enabled  = true
+maxretry = 5
+findtime = 10m
+bantime  = 10m
+action   = dummy
