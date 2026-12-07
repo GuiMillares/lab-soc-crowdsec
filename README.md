@@ -68,6 +68,7 @@ O passo a passo está em [docs/instalacao.md](docs/instalacao.md). A estrutura:
 | `caddy/` | O trecho do Caddyfile que registra os acessos em JSON |
 | `observabilidade/` | Docker Compose com Loki, Alloy, Prometheus e Grafana, as configurações, o gerador do painel e o script de histórico |
 | `scripts/analise_ssh.py` | A contagem semanal de varreduras e tentativas de login |
+| `scripts/classificar_ataques.py` | Os ataques reais da VPS (SSH, site e CrowdSec) classificados nos mesmos tipos do lab de ataques simulados |
 | `scripts/capturar_painel.sh` | O print da versão pública do painel, por um túnel SSH temporário |
 | `relatorios/` | Os relatórios semanais |
 | `ataques-simulados/` | Lab local no Hyper-V: cada ataque provocado de propósito, com o CrowdSec e o fail2ban comparados lado a lado |
